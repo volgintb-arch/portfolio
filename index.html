@@ -17,7 +17,7 @@
 @font-face { font-family: 'Onest'; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/onest-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root{color-scheme:dark;--bg:#3b0d1a;--ink:#f6dcd8}
 *{box-sizing:border-box;min-width:0}
-html.lenis{height:auto}.lenis-stopped{overflow:clip}
+html{overflow-anchor:none}html.lenis{height:auto}.lenis-stopped{overflow:clip}
 html:not(.lenis){scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Dela Gothic One",Impact,system-ui,sans-serif;font-weight:400;margin:0;line-height:1;text-wrap:balance}
@@ -46,7 +46,7 @@ img.soft{opacity:0;transition:opacity .7s ease}img.soft.on{opacity:1}
 /* работы */
 .mark{display:block;height:0}
 .work{position:sticky;top:min(0px,calc(100svh - var(--h,100svh)))}
-.card{position:relative;min-height:100vh;min-height:100svh;background:var(--b);color:var(--c);padding:clamp(28px,4vw,60px) 4vw;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);grid-template-rows:auto 1fr auto;gap:clamp(22px,3vw,48px) 4vw;overflow:hidden;transform-origin:50% 100%;backface-visibility:hidden}
+.card{position:relative;min-height:100vh;min-height:100svh;background:var(--b);color:var(--c);padding:clamp(28px,4vw,60px) 4vw;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);grid-template-rows:auto 1fr auto;gap:clamp(22px,3vw,48px) 4vw;overflow:hidden;transform-origin:50% 100%}
 .dim{position:absolute;inset:0;z-index:5;background:#0b0306;opacity:0;pointer-events:none}
 .hero,.hero .dim,.near .card,.near .dim,.near .stage{will-change:transform,opacity}
 /* полностью закрытые экраны не рисуются; при работе с клавиатуры остаются доступны */
@@ -202,12 +202,12 @@ const works=[
 ];
 // Список внизу: название, описание, ссылка (пусто — открываются экраны), снимок
 const more=[...works.map((w,n)=>[w.t,w.k,w.l[0]?.[1]||'',w.shots[1],n]),['Приложение VOYZ','Туры от местных гидов, командный проект','https://voyz.ru/','voyzru-1','']];
-const $=i=>document.getElementById(i), src=s=>`img/${s.replace('+','')}.webp`, calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $=i=>document.getElementById(i), src=s=>`img/${s.replace('+','')}.webp`, mini=s=>src(s).replace('img/','img/s/'), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // Размеры снимков известны заранее: место под них занято до загрузки
 const dim=s=>{s=s.replace('+','');const[w,h]=s=='pass-4'?[1080,1920]:/^berimo-m/.test(s)?[600,1301]:/^(app|friends|pay|pass|voyzru)-|-m$/.test(s)?[780,1688]:[1440,900];return`width="${w}" height="${h}"`};
 $('works').innerHTML=works.map((w,n)=>{
- const pic=(s,i,cls,st='')=>`<button type="button" class="${cls}" style="${st}" data-w="${n}" data-i="${i}" aria-label="${w.t}: увеличить экран ${i+1}"><img class="soft" src="${src(s)}" ${dim(s)} alt="" decoding="async" ${n>1?'loading="lazy"':''}></button>`;
+ const pic=(s,i,cls,st='')=>`<button type="button" class="${cls}" style="${st}" data-w="${n}" data-i="${i}" aria-label="${w.t}: увеличить экран ${i+1}"><img class="soft" src="${cls=='win'?src(s):mini(s)}" ${dim(s)} alt="" decoding="async" ${n>1?'loading="lazy"':''}></button>`;
  const st=w.view=='fan'?w.shots.slice(0,w.fan||3).map((s,i)=>pic(s,i,'tel',`--i:${i-((w.fan||3)-1)/2}`)).join(''):pic(w.shots[0],0,'win')+pic(w.shots[1],1,w.shots[1][0]=='+'?'win two':'tel');
  const from=w.view=='fan'?w.fan||3:2, strip=w.shots.slice(from);
  return `<span class="mark" id="${w.id}"></span><section class="work" style="--b:${w.b};--c:${w.c}"><div class="card ${w.flip?'flip':''}"><h2>${w.t}</h2><div class="text"><p class="kind">${w.k}</p><p>${w.d}</p><ul>${w.f.map(x=>`<li>${x}</li>`).join('')}</ul><div class="links">${w.l.map(([a,h],i)=>`<a class="${i?'':'main'}" href="${h}" target="_blank" rel="noopener">${a}</a>`).join('')}<button type="button" class="${w.l.length?'':'main'}" data-w="${n}" data-i="0">Смотреть экраны</button></div></div><div class="stage ${w.view} ${w.fan?'four':''}">${st}</div>${strip.length?`<div class="strip">${strip.map((s,i)=>pic(s,from+i,'')).join('')}</div>`:''}<i class="dim"></i></div></section>`}).join('');
@@ -217,9 +217,9 @@ $('rows').innerHTML=more.map(([t,d,h,p,n])=>{const x=`<h3>${t}</h3><span>${d}</s
 document.addEventListener('error',e=>{const i=e.target;if(i.tagName!='IMG'||(i.tries=(i.tries||0)+1)>2)return;const u=i.src.split('?')[0];setTimeout(()=>i.src=u+'?r='+i.tries,700*i.tries)},true);
 // Снимки проявляются, когда готовы
 document.querySelectorAll('img.soft').forEach(i=>{const on=()=>i.decode().catch(()=>{}).then(()=>i.classList.add('on'));i.complete&&i.naturalWidth?on():(i.addEventListener('load',on,{once:true}))});
-// и загружаются за три экрана до появления
-const ahead=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;ahead.unobserve(e.target);e.target.querySelectorAll('img').forEach(i=>i.loading='eager')}),{rootMargin:'300% 0px'});
-document.querySelectorAll('.work').forEach(s=>ahead.observe(s));
+// а загружаются по очереди сразу после открытия, чтобы не делать этого во время прокрутки
+const queue=[...document.querySelectorAll('.work')],next=()=>{const s=queue.shift();if(!s)return;s.querySelectorAll('img').forEach(i=>i.loading='eager');setTimeout(next,180)};
+document.readyState=='complete'?next():addEventListener('load',next);
 
 const view=$('view'),hero=$('top'),secs=[...document.querySelectorAll('.work')];
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,k)=>a+(b-a)*k;
@@ -230,16 +230,16 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');i
 
 // Каждый экран едет от положения прокрутки, поэтому вверх и вниз движение одинаковое
 let VH=innerHeight,flow=[];
-const parts=secs.map(s=>({s,card:s.firstElementChild,dim:s.querySelector('.dim'),h:s.querySelector('h2'),text:s.querySelector('.text'),stage:s.querySelector('.stage'),strip:s.querySelector('.strip')}));
+const parts=secs.map(s=>({s,card:s.firstElementChild,dim:s.querySelector('.dim'),stage:s.querySelector('.stage')}));
 const heroDim=hero.querySelector('.dim');
 function measure(){VH=Math.min(hero.offsetHeight,innerHeight);parts.forEach(p=>{const h=p.s.offsetHeight;if(p.hh!=h){p.hh=h;p.s.style.setProperty('--h',h+'px')}});flow=[...document.querySelectorAll('.mark')].map(m=>m.getBoundingClientRect().top+scrollY);drawn=-1;scene()}
 const cover=(el,dim,k)=>{el.style.transform=`scale(${1-Math.max(k,.0005)*.07})`;dim.style.opacity=Math.max(k*.6,.002);el.classList.toggle('gone',k==1)};
 let drawn=-1;
 function scene(){const y=scrollY;if(calm||y==drawn)return;drawn=y;
  cover(hero,heroDim,clamp((y+VH-flow[0])/VH));
- parts.forEach((p,i)=>{const e=clamp((y+VH-flow[i])/VH),k=clamp((y+VH-flow[i+1])/VH),near=y+VH*1.6>flow[i]&&y<flow[i+1]+VH*.6;
+ parts.forEach((p,i)=>{const e=clamp((y+VH-flow[i])/VH),k=clamp((y+VH-flow[i+1])/VH),near=y+VH*2.6>flow[i]&&y<flow[i+1]+VH*.6;
   if(p.near!=near)p.s.classList.toggle('near',p.near=near);
-  if(p.e!=e){p.e=e;const o=1-e,q=o*o;p.h.style.transform=`translate3d(0,${q*90}px,0)`;p.stage.style.transform=`translate3d(0,${o*150}px,0) scale(${1-o*.06})`;p.text.style.transform=`translate3d(0,${o*70}px,0)`;p.text.style.opacity=clamp(1.5-o*1.9);if(p.strip)p.strip.style.transform=`translate3d(${o*90}px,0,0)`}
+  if(p.e!=e){p.e=e;const o=1-e;p.stage.style.transform=`translate3d(0,${o*o*130}px,0)`}
   if(p.k!=k){p.k=k;cover(p.card,p.dim,k)}})}
 const sizes=new ResizeObserver(measure);[hero,...secs].forEach(s=>sizes.observe(s));
 
@@ -256,7 +256,7 @@ const lean=k=>tilt.forEach((o,i)=>{if(Math.abs(o.X-o.x)+Math.abs(o.Y-o.y)<.002)r
 
 // Превью в списке
 const peek=$('peek'),pk={x:0,y:0,X:0,Y:0,on:false};
-$('rows').addEventListener('pointermove',e=>{const p=e.target.closest('.row')?.dataset.p,on=!!p&&e.pointerType=='mouse';peek.style.opacity=on?1:0;if(!on){pk.on=false;return}if(!peek.src.endsWith(src(p)))peek.src=src(p);
+$('rows').addEventListener('pointermove',e=>{const p=e.target.closest('.row')?.dataset.p,on=!!p&&e.pointerType=='mouse';peek.style.opacity=on?1:0;if(!on){pk.on=false;return}if(!peek.src.endsWith(mini(p)))peek.src=mini(p);
  pk.X=Math.min(e.clientX+24,innerWidth-230);pk.Y=clamp(e.clientY-120,10,innerHeight-250);if(!pk.on){pk.x=pk.X;pk.y=pk.Y;pk.on=true}});
 $('rows').addEventListener('pointerleave',()=>{peek.style.opacity=0;pk.on=false});
 const trail=k=>{if(!pk.on)return;const d=pk.X-pk.x;pk.x=mix(pk.x,pk.X,k);pk.y=mix(pk.y,pk.Y,k);peek.style.transform=`translate3d(${pk.x}px,${pk.y}px,0) rotate(${clamp(d*.06,-8,8)}deg)`};
@@ -272,7 +272,7 @@ view.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];i
 // На узком экране вещей меньше, чтобы куча не закрывала имя
 const pile=[['korzh','korzh-1'],['journal','jr-1'],['berimo','berimo-m1'],['omg','omg-1'],['app','app-1'],['passport','pass-1'],['questcrm','qcrm-1'],['friends','friends-1'],['tours','tours-1'],['aynes','aynes-1'],['pay','pay-2'],['outreach','out-1'],['reviews','rev-m'],['web','web-1'],['konsult','kons-m'],['crm','crm-1'],['journal','jr-m'],['berimo','berimo-m3']].slice(0,innerWidth<500?11:innerWidth<900?14:18);
 const wide=s=>/^(korzh|tours|web|kons|crm|omg|jr|berimo|aynes|qcrm|rev|out)-\d$/.test(s);
-const things=pile.map(([id,s],i)=>{const a=document.createElement('a');a.href='#'+id;a.className='thing '+(wide(s)?'d':'m');a.draggable=false;a.setAttribute('aria-label',works.find(w=>w.id==id).t);a.innerHTML=`<img src="${src(s)}" alt="" draggable="false">`;hero.append(a);const im=a.firstChild,on=()=>setTimeout(()=>a.classList.add('on'),60*i);im.complete&&im.naturalWidth?on():(im.onload=on);return{a,wide:wide(s)}});
+const things=pile.map(([id,s],i)=>{const a=document.createElement('a');a.href='#'+id;a.className='thing '+(wide(s)?'d':'m');a.draggable=false;a.setAttribute('aria-label',works.find(w=>w.id==id).t);a.innerHTML=`<img src="${mini(s)}" alt="" draggable="false">`;hero.append(a);const im=a.firstChild,on=()=>setTimeout(()=>a.classList.add('on'),60*i);im.complete&&im.naturalWidth?on():(im.onload=on);return{a,wide:wide(s)}});
 const M=window.Matter;let W,H,engine,held=null,moved=0,seen=true,acc=0;
 const size=t=>{const w=t.wide?Math.max(138,Math.min(320,W*.17)):Math.max(60,Math.min(110,W*.07));return[w,t.wide?w*.625:w*2.164]};
 const put=(t,x,y,r)=>t.a.style.transform=`translate(${x-t.w/2}px,${y-t.h/2}px) rotate(${r}rad)`;
